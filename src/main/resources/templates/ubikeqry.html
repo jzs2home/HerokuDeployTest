@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script th:src="@{/js/vue.min.js}"></script>
+    <script th:src="@{/js/jquery-3.6.1.min.js}"></script>
+    <script th:src="@{/js/axios.min.js}"></script>
+    <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/bootstrap.min.js}"></script>
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+    <title>Ubike 區域 即時資訊</title>
+    <!-- javascript 嵌入後端Model attribute變成前端JS variable-->
+    <script th:inline="javascript">
+        var serviceURL=/*[[${ubikeservice}]]*/ 
+    </script>
+</head>
+<body>
+    <fieldset id="app">
+        <legend>區域查詢</legend>
+        <div>
+            <div>區域</div>
+            <input type="text" v-model.lazy:value="sarea" class="text text-primary"/>
+            <button v-on:click="ubikeqryHandler" class="btn-success">查詢</button>
+           <div>您查詢的區域:{{sarea}}</div>
+        </div>
+        <fieldset v-show="isShow">
+            <legend>{{sarea}} 區域及時狀態</legend>
+            <table class="table table-dark table-hover">
+                <thead>
+                    <tr>
+                        <td>區域</td>
+                        <td>場站</td>
+                        <td>總停車數</td>
+                        <td>目前車數</td>
+                        <td>空位數</td>
+                        <td>時間點</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in result">
+                     
+                        <td>{{item.sarea}}</td>
+                        <td>{{item.sna}}</td>
+                        <td>{{item.tot}}</td>
+                        <td>{{item.sbi}}</td>
+                        <td>{{item.bemp}}</td>
+                        <td>{{item.srcUpdateTime}}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </fieldset>
+        <h1>查詢記錄數:{{message}}</h1>
+    </fieldset>
+    <script>
+        //建構一個Vue Instance
+        //配置Vue物件初始化 使用JS物件
+        var app=new Vue(
+            //配置初始化物件
+            {
+                //資料模組
+                data:{
+                    sarea:'', //空字串
+                    result:[], //空陣列
+                    ubikeService:'',
+                    isShow:false, //呈現非同步查詢結果區段
+                    message:''
+                },
+                //事件程序或者函數模組
+                methods:{
+                    ubikeqryHandler:function(){
+                        //reset
+                        this.isShow=false;
+                        this.message='';
+                        //TODO進行非同步處理 指向自行定義的服務端點
+                        let ubikeSer=this.ubikeService.replace('%s',this.sarea);
+                        console.log(ubikeSer);
+                        //採用axios framework進行非同步(ajax)
+                        axios.get(ubikeSer)
+                        //success callback Http status 2xx 傳遞近來Resonse
+                        .then(res => {
+                            console.log(res);
+                            this.result=res.data; //回應資料物件
+                            if(this.result.length!==0){
+                                this.isShow=true;
+                                this.message=this.result.length;
+                            }else{
+                                this.message='查無結果!!';
+                            }
+                           
+                            //TODO 進行UI Render渲染
+                        })
+                        //Error callback 產生狀態碼為4xx or 5xx
+                        .catch(err => {
+                            console.log(err); 
+                        })
+
+                    }
+                },
+                //聆聽Vue Mounted完成之後引發初始化Lifecycle  Hook
+                mounted:function(){
+                    this.ubikeService=serviceURL; //將JS變數內容指派給Vue物件模組
+                }
+            }
+        );
+        //掛載到特定的DOM ID
+        app.$mount('#app');
+    </script>
+</body>
+</html>

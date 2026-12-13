@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script th:src="@{/js/vue.min.js}"></script>
+    <script th:src="@{/js/jquery-3.6.1.min.js}"></script>
+    <script th:src="@{/ui/sunny/jquery-ui.min.js}"></script>
+    <script th:src="@{/js/bootstrap.min.js}"></script>
+    <!--css-->
+    <link th:href="@{/ui/sunny/jquery-ui.min.css}" rel="stylesheet">
+    <link th:href="@{/ui/sunny/jquery-ui.structure.min.css}" rel="stylesheet">
+    <link th:href="@{/ui/sunny/jquery-ui.theme.min.css}" rel="stylesheet">
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+    <title>客戶新增作業</title>
+    <!--後端Java變數URL 嵌入成前端JS String變數定義-->
+    <script th:inline="javascript">
+        //定義一個變數 儲存新增客戶資料服務位址
+        var addService=/*[[${custservice}]]*/ "";
+    </script>
+</head>
+<body>
+    
+    <fieldset id="app">
+        <div>{{addCustomersURL}}</div>
+        <legend>客戶資料維護</legend>
+        <div>
+            <button v-on:click="qryHandler" class="btn-primary">新增客戶資料...</button>
+          
+        </div>
+        <!--進行新增對話盒刻版-->
+        <fieldset id="addDialog" style="display: none;">
+            <legend>客戶資料新增</legend>
+            <table>
+                <tr>
+                    <td>客戶編號</td>
+                    <td><input type="text" v-model:value="customers.customerid"/></td>
+                </tr>
+                <tr>
+                    <td>公司行號</td>
+                    <td><input type="text" v-model:value="customers.companyname"/></td>
+                </tr>
+                <tr>
+                    <td>聯絡地址</td>
+                    <td><input type="text" v-model:value="customers.address"/></td>
+                </tr>
+                <tr>
+                    <td>聯絡電話</td>
+                    <td><input type="text" v-model:value="customers.phone"/></td>
+                </tr>
+                <tr>
+                    <td>EMAIL</td>
+                    <td><input type="text" v-model:value="customers.email"/></td>
+                </tr>
+                <tr>
+                    <td>國家別</td>
+                    <td><input type="text" v-model:value="customers.country"/></td>
+                </tr>
+            </table>
+            <div>{{message}}</div>
+        </fieldset>
+        <!--資料清單-->
+        <fieldset v-show="isShow" >
+            <legend>客戶清單</legend>
+            <table class="table table-dark table-hover">
+                <thead>
+                    <tr>
+                        <td>客戶編號</td>
+                        <td>公司行號</td>
+                        <td>聯絡地址</td>
+                        <td>連絡電話</td>
+                        <td>EMAIL</td>
+                        <td>國家別</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in customersData">
+                        <td>{{item.customerid}}</td>
+                        <td>{{item.companyname}}</td>
+                        <td>{{item.address}}</td>
+                        <td>{{item.phone}}</td>
+                        <td>{{item.email}}</td>
+                        <td>{{item.country}}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </fieldset>
+    </fieldset>
+    <!--Vue Instance個體物件 與掛載作業-->
+    <script>
+        //Vue物件
+        var app=new Vue(
+            //建構物件初始化 採用JS物件
+            {
+                data:{
+                    customers:{
+                        customerid:'',
+                        companyname:'',
+                        address:'',
+                        phone:'',
+                        country:'',
+                        email:''
+
+                    },
+                    addCustomersURL:'',
+                    message:'',
+                    customersData:[], //空陣列
+                    isShow:false
+                },
+                //定義Vue物件事件模組或者功能模組
+                methods:{
+                    qryHandler:function(){
+                        //reset
+                        this.message='';
+                        this.customers={
+                            customerid:'',
+                            companyname:'',
+                            address:'',
+                            phone:'',
+                            country:'',
+                            email:''
+    
+                        };//新增的重新設定
+                        //啟動編輯資料的對話盒
+                        console.log('click...');
+                        $('#addDialog').dialog(
+                            //對話盒細部設計
+                            {
+                                title:'客戶新增作業',
+                                modal:true, //強佔式對話盒
+                                width:350,
+                                height:420,
+                                //客製化按鈕
+                                buttons:[
+                                    {
+                                        text:'關閉',
+                                        click:function(){
+                                            $('#addDialog').dialog('close');
+                                        },
+                                        class:''
+                                    },
+                                    {
+                                        text:'新增',
+                                        click:function(){
+                                            //TODO進行非同步處理 採用jquery ajax
+                                            let jsonString=JSON.stringify(app.customers);
+                                            console.log(jsonString);
+                                            $.ajax(
+                                                //採用JS物件設定相關屬性設定
+                                                {
+                                                  url:app.addCustomersURL,
+                                                  //傳送方式POST
+                                                  type:'POST',
+                                                  //Request Header Content-Type:application/json
+                                                  beforeSend:function(xhr){
+                                                    xhr.setRequestHeader("Content-Type","application/json");
+                                                    //...
+                                                  },
+                                                  //post上去的Json字串資料 使用內建JSON class方法進明物件序列化
+                                                  data:jsonString,
+                                                  //success callback event http status code:2xx
+                                                  success:function(result,status,xhr){
+                                                    app.message=result.msg;
+                                                    
+                                                    //讓Vue資料模組 陣列進行參考這一個相對的物件
+                                                    //拷貝物件
+                                                    let newCustomers=Object.assign({},app.customers);
+                                                    app.customersData.push(newCustomers);
+                                                    app.isShow=true;
+                                                    console.log(app.customersData);
+                                                  },
+                                                  //http status code:4xx or 5xx
+                                                  error:function(xhr,status,error){
+                                                    app.message=xhr.responseJSON.msg;
+                                                    console.log(app.message);
+                                                  }  
+                                                } 
+                                            );
+                                        },
+                                        class:''
+                                    }
+
+                                ]
+                            }
+                        );
+                    }
+                },
+                //掛載完成引發事件Life Hook
+                mounted:function(){
+                    this.addCustomersURL=addService;
+                }
+            }
+        );
+
+        //掛載
+        app.$mount('#app');
+    </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!--引用JS Framework Relative DOC-->
+    <script src="../js/vue.min.js"></script>
+    <title>靜態頁面-Vue框架應用</title>
+</head>
+<body>
+    <fieldset id="app">
+        <legend>資料</legend>
+        <div>{{message}}</div>
+        <!--two way 雙向綁定 v-model-->
+        <input type="text" v-model:value="customers.name"/>
+        <br/>
+        <input type="text" value="我是預設內容"/>
+        <div>{{customers.name}}</div>
+        <!--Vue表達式Expression-->
+        <div>{{100/5}}</div>
+        <div>
+            <ol>
+                <li v-for="item in items">{{item}}</li>
+            </ol>
+        </div>
+        <div>
+            <select>
+                <!--v-bind 進行單向one way資料綁定渲染-->
+                <option v-for="item in items" v-bind:value="item">{{item}}</option>
+            </select>
+        </div>
+    </fieldset>
+
+    <script>
+        //建構一個Vue物件 同時透過JS物件進行初始化 
+        var app=new Vue(
+            //採用JS物件進行初始化設定
+            {
+                //物件模組屬性固定的data
+                data:{
+                    //客製化資料模組 屬性完全自訂
+                    message:'您好', //設定一各字串
+                    //設定一個JS物件
+                    customers:{
+                        id:1,
+                        name:'張三豐',
+                        address:'台北市'
+                    },
+                    //直轄市 使用陣列方式收集字串
+                    items:['台北市','新北市','桃園市','台中市','台南市','高雄市'] //陣列
+                }
+            }
+        );
+        //掛載在一個標籤範圍中 透過selector挑選標籤# 就是挑選id name， 2.x $mount() method 3.x直接用mount()
+        app.$mount('#app');
+
+    </script>
+</body>
+</html>

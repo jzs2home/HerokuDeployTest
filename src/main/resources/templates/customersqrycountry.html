@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>客戶國家查詢</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+</head>
+<body class="bg-light">
+<main class="container py-5">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h3 mb-2">客戶國家查詢</h1>
+            <p class="text-secondary">輸入國家名稱，查詢 customer_list 中的客戶資料。</p>
+            <form th:action="@{/customers/qry/country}" method="get" class="row g-2 align-items-end mb-4">
+                <div class="col-md-8">
+                    <label for="country" class="form-label">國家名稱</label>
+                    <input id="country" name="country" type="text" class="form-control" th:value="${country}" placeholder="例如：Taiwan">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">查詢客戶</button>
+                </div>
+            </form>
+            <div class="alert alert-info" role="status">
+                查詢國家：<strong th:text="${country == '' ? '尚未查詢' : country}"></strong>
+                <span class="ms-3">記錄數：<strong th:text="${result.size()}"></strong></span>
+            </div>
+            <div th:if="${result.size() == 0}" class="text-secondary">請輸入國家名稱後按「查詢客戶」。</div>
+            <div th:if="${result.size() > 0}" class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead class="table-dark">
+                    <tr><th>編號</th><th>客戶名稱</th><th>聯絡地址</th><th>連絡電話</th><th>國家</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${result}">
+                        <td th:text="${item.id}"></td><td th:text="${item.name}"></td><td th:text="${item.address}"></td><td th:text="${item.phone}"></td><td th:text="${item.country}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

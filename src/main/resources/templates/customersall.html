@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   
+    <script th:src="@{/js/vue.min.js}"></script>
+    <script th:src="@{/js/jquery-3.6.1.min.js}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+    <link rel="stylesheet" href="//code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <link rel="stylesheet" href="/resources/demos/style.css">
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+    <title>客戶清單與維護作業</title>
+    <!--設定樣式-->
+    <!--<style>
+       body{
+        background-color: lavenderblush;border: 2px;
+       }
+       #app{
+        background-color: aqua;
+        font-size: 16px;
+        color:darkblue;
+       }
+       .btnEdit{
+        background-color: black;
+        color:white;
+       }
+       #data tr:nth-child(odd){
+        background-color: coral;
+        color:black;
+       }
+       #data tr:nth-child(even){
+        background-color: rgb(220, 210, 156);
+        color:black;
+       }
+    </style>-->
+    <style>
+        thead{
+            background-color: lemonchiffon;
+            color:black;
+            font-size: 18px;
+            font-style: unset;
+        }
+        .rowHight{
+            background-color: bisque;
+            color:rgb(7, 1, 18);
+        }
+    </style>
+</head>
+<body id="body">
+    <script th:inline="javascript">
+        //定義變數 陣列內容???後端使用thymeleaf嵌入進來的[{,,,},{}]
+        var list=/*[[${data}]]*/ [];
+        //事件程序綁在標籤body標籤物件 onload事件上
+        //window.alert(document.getElementById('body'));
+        //標籤物件操作模組 DOM(Document Object Model)
+        document.getElementById('body').onload=function(){
+            //alert('我來了');
+            //參照標籤物件label
+            document.getElementById('counter').innerText='客戶記錄數:'+list.length;
+        }
+    </script>
+    <fieldset id="app">
+        <legend>客戶清單</legend>
+        <div>
+            <label id="counter"></label>
+        </div>
+        <table class="table table-dark table-hover">
+            <thead>
+                <tr>
+                    <td>操作</td>
+                    <td>客戶編號</td>
+                    <td>公司行號</td>
+                    <td>聯絡地址</td>
+                    <td>連絡電話</td>
+                    <td>EMAIL</td>
+                    <td>國家別</td>
+                </tr>
+            </thead>
+            <!--借助JS MVVM Framework -->
+            <tbody id="data">
+                <tr v-for="(item,index) in customerList">
+                    <td>
+                        <!--按鈕事件程序 給Vue進行綁定function來執行-->
+                        <!--如何知道這一個按鈕被觸發相對列???-->
+                        <button class="btn btn-primary" v-on:click="editHandler" v-bind:accessKey="index">編輯</button>
+                        <button class="btn btn-danger" v-on:click="deleteHandler" v-bind:accessKey="index">刪除</button>
+                    </td>
+                    <td>{{item.customerid}}</td>
+                    <td>{{item.companyname}}</td>
+                    <td>{{item.address}}</td>
+                    <td>{{item.phone}}</td>
+                    <td>{{item.email}}</td>
+                    <td>{{item.country}}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!--編輯相對客戶資料對話盒-->
+        <fieldset id="editDialog" style="display: none;">
+            <legend>客戶資料編輯</legend>
+            <table>
+                <tr>
+                    <td>客戶編號</td>
+                    <td><input type="text" v-model:value="curCustomers.customerid" readonly></td>
+                </tr>
+                <tr>
+                    <td>公司行號</td>
+                    <td><input type="text" v-model.lazy:value="curCustomers.companyname"></td>
+                </tr>
+                <tr>
+                    <td>聯絡地址</td>
+                    <td><input type="text" v-model:value="curCustomers.address"></td>
+                </tr>
+                <tr>
+                    <td>連絡電話</td>
+                    <td><input type="text" v-model:value="curCustomers.phone"></td>
+                </tr>
+                <tr>
+                    <td>EMAIL</td>
+                    <td><input type="text" v-model:value="curCustomers.email"></td>
+                </tr>
+                <tr>
+                    <td>國家別</td>
+                    <td><input type="text" v-model:value="curCustomers.country"></td>
+                </tr>
+            </table>
+            <h3>{{message}}</h3>
+        </fieldset>
+        <!--刪除對話盒-->
+        <fieldset id="deleteDialog" style="display: none;">
+           
+            <h2>客戶編號:{{curCustomers.customerid}}</h2>
+            <h2>公司行號:{{curCustomers.companyname}}</h2>
+            <h3 class="text-primary">{{message}}</h3>
+        </fieldset>
+       
+    </fieldset>
+
+    <script>
+        //使用jquery selector挑選文件物件 .ready() 綁定聆聽已經完整下載之後引發事件
+        $(document).ready(
+            //事件程序
+            function(){
+                //alert('hi jquery');
+            }
+        );
+        //建構Vue物件
+        var app=new Vue(
+            {
+                //資料模組
+                data:{
+                    customerList:[], //空陣列
+                    rowIndex:-1, //挑選的相對順序
+                    curCustomers:{}, //相對列 相對客戶物件
+                    message:'', //異動資料回乎訊息
+                    deleteService:'../api/customers/delete/byid?cid=%s'
+                },
+                //設定Vue支援共用程序 或者事件程序綁定來源
+                methods:{
+                    //聆聽編輯按鈕被觸發
+                    editHandler:function(e){
+                       //reset
+                       this.message='';
+                        //取出按鈕的accessKey屬性 在一開始渲染畫面就設定相對資料列順序
+                        let index=e.target.accessKey;
+                        //透過順序對應Vue customerList取出相對的客戶資料
+                        this.curCustomers=this.customerList[index];
+                        //console.log(currentCustomers);
+                        //HighLight資料的相對列
+                        //先行移除原先挑選列的class
+                        $('tbody tr').eq(app.rowIndex).removeClass('rowHight');
+                        //使用選擇器挑選標籤 子標籤 eq(順序) 呼叫addClass Method動態加入class=""
+                        $('tbody tr').eq(index).addClass('rowHight'); //選取tbody內所有的tr(所有列物件)
+                        //將相對列進行管理
+                        app.rowIndex=index;
+                        //TODO 啟動對話盒 編輯相對列物件
+                        $('#editDialog').dialog(
+                            //初始化物件設定(抬頭/寬度/按鈕(s)/強佔式對話盒)
+                            {
+                                title:'客戶資料編輯',
+                                modal:true,
+                                width:360, //按鈕設計
+                                buttons:[
+                                    {
+                                        text:'更新',
+                                        class:'btn btn-primary',
+                                        click:function(){
+                                            //TODO 進行非同步處理更新後端資料
+                                            //1建構一個XMLHttpRequest物件
+                                            let xhr=new XMLHttpRequest();
+                                            
+                                            //2.設定開啟遠端服務位址
+                                            xhr.open('PUT','../api/customers/update/rawdata');
+                                            //沒有設定Request Header Content-Type:application/json
+                                            xhr.setRequestHeader("Content-Type","application/json")
+                                            //進行非同步 採用輪詢 必須設定callback程序進行處理
+                                            xhr.onreadystatechange=function(e){
+                                                if(xhr.readyState==4 && xhr.status==200){
+                                                    //取出資料(JSON String)
+                                                    let resultString=xhr.responseText;
+                                                    //String反序列化成物件
+                                                    let result=JSON.parse(resultString);
+                                                    //使用app指定Vue物件成員
+                                                    app.message=result.msg;//將訊息指派給Vue資料庫模組
+                                                    console.log(resultString);
+                                                }
+                                            }
+                                            //JSON內容
+                                            let jsonString=JSON.stringify(app.curCustomers);
+                                            console.log(jsonString);
+                                            //正式送出去
+                                            xhr.send(jsonString);
+                                        }
+                                    },
+                                    {
+                                        text:'關閉',
+                                        class:'btn btn-danger',
+                                        click:function(){
+                                            //關閉對話盒
+                                            $('#editDialog').dialog('close');
+                                        }
+                                    }
+                                ]
+                            }
+                        );
+                        //進行編輯畫面的渲染
+                    },
+                    //按鈕刪除事件
+                    deleteHandler:function(e){
+                    
+                        //1.取得相對被選取的記錄
+                        let indexer=e.target.accessKey;
+                        //取出相對客戶資料物件 指派給Vue資料模組
+                        this.curCustomers=this.customerList[indexer];
+                        console.log(this.curCustomers);
+                           //Hight UI要設定
+                        //先行移除原先挑選列的class
+                        $('tbody tr').eq(app.rowIndex).removeClass('rowHight');
+                        //使用選擇器挑選標籤 子標籤 eq(順序) 呼叫addClass Method動態加入class=""
+                        $('tbody tr').eq(indexer).addClass('rowHight'); //選取tbody內所有的tr(所有列物件)
+                        //將相對列進行管理
+                        app.rowIndex=indexer;
+                        //2.啟動對話盒 進行刪除作業
+                        //使用jquery selector 挑選區塊
+                        $('#deleteDialog').dialog(
+                            //setting 設定JS物件
+                            {
+                                title:'客戶資料刪除',
+                                //強佔式對話盒
+                                modal:true,
+                                width:400,
+                                height:300,
+                                //設定按鈕
+                                buttons:[
+                                    {
+                                        text:'刪除',
+                                        click:function(){
+
+                                            let urlString=app.deleteService.replace("%s",app.curCustomers.customerid);
+                                            console.log(urlString);
+                                            //ajax非同步呼喚
+                                            $.ajax(
+                                               //settings建構JS物件
+                                               {
+                                                url:urlString,
+                                                //請求方法
+                                                type:'DELETE',
+                                                //回應狀態碼2xx callback
+                                                success:function(result,status,xhr){
+                                                    console.log(result);
+                                                    app.message=result.msg;
+
+                                                },
+                                                //回應狀態碼是4xx or 5xx
+                                                error:function(xhr,status,error){
+                                                    console.log(xhr);
+                                                    let json=xhr.responseJSON;
+                                                    app.message=json.msg;
+                                                }
+                                               } 
+
+                                            );
+                                            
+                                        },
+                                        class:'btn btn-danger'
+                                    },
+                                    {
+                                        text:'關閉',
+                                        click:function(){
+                                            //挑選對話區塊
+                                            $('#deleteDialog').dialog('close');    
+                                        },
+                                        class:'btn btn-primary'
+                                    }
+                                ]
+                            }
+                        );
+                    }
+
+
+                }
+                ,
+                //當Vue完成掛載之後 引發事件..將JS變數list內容指派給Vue物件資料模組customerList
+                mounted:function(){
+                    //將list變數內容指派給Vue資料物件模組customerList
+                    this.customerList=list;
+                    console.log(this.customerList);
+                }
+            }
+        );
+        //掛載到特定id去
+        app.$mount('#app');
+    </script>
+</body>
+</html>
